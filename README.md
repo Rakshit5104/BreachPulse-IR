@@ -17,3 +17,19 @@ An incident response war-room web application, log-watcher agent, and SHA-256 ha
    ```bash
    git clone https://github.com/Rakshit5104/BreachPulse-IR.git
    cd BreachPulse-IR
+
+2. How Users Can Uninstall BreachPulse IR
+Stop the Running Processes: In any terminal running
+node backend/server.js or node backend/agent.js,
+press Ctrl + C.
+
+Delete the Project Folder: Remove the cloned BreachPulse-IR directory:
+
+A. Windows (PowerShell):
+
+cd ..
+Remove-Item -Recurse -Force BreachPulse-IR
+
+macOS / Linux:
+cd ..
+rm -rf BreachPulse-IR
