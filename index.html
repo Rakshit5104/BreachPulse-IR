@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BreachPulse IR — Enterprise Data Breach Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#05080f] text-slate-100 font-sans min-h-screen flex flex-col selection:bg-cyan-500/30">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="no-print sticky top-0 z-40 bg-[#090e1a]/95 backdrop-blur-md border-b border-slate-800/90 px-4 lg:px-8 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600/30 to-amber-500/10 border border-red-500/40 flex items-center justify-center shadow-lg shadow-red-950/30">
+          <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0-10.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.75c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.75h-.152c-3.196 0-6.1-1.249-8.25-3.286zm0 13.036h.008v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-white">BreachPulse <span class="text-cyan-400">IR</span></h1>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">SOC War-Room v2.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Guided Containment, Forensic Preservation & Escalation Platform</p>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Bar -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="metric-pill">
+          <span class="metric-label">Golden Hour Timer</span>
+          <span id="timerDisplay" class="font-mono text-sm font-bold text-amber-400">00:00:00</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">CERT-In / Legal SLA</span>
+          <span id="slaDisplay" class="font-mono text-sm font-bold text-rose-400">05:59:59</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Containment</span>
+          <span id="progressDisplay" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Forensic Integrity</span>
+          <span id="scoreDisplay" class="font-mono text-sm font-bold text-cyan-400">100/100</span>
+        </div>
+
+        <button id="drillBtn" onclick="App.toggleDrill()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition shadow-lg shadow-red-950/50 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+          <span id="drillBtnText">Live Attack Drill</span>
+        </button>
+
+        <button onclick="App.openReportModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition shadow-lg shadow-cyan-950/40">
+          Generate Audit Report
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE SIMULATED ATTACK TICKER -->
+  <div id="simBanner" class="no-print hidden bg-gradient-to-r from-red-950 via-red-900/90 to-red-950 border-b border-red-500/50 px-6 py-2.5">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2 py-0.5 rounded bg-red-500 text-white font-bold text-[10px] tracking-wider uppercase animate-pulse">LIVE THREAT</span>
+        <span id="simAlertText" class="font-medium text-red-100">Initializing threat simulation...</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="App.nextSimEvent()" class="px-3 py-1 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium transition">Next Escalation Alert →</button>
+        <button onclick="App.resetWorkspace()" class="px-3 py-1 rounded bg-slate-950/70 hover:bg-slate-900 text-slate-300 transition">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <main class="no-print flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT SIDEBAR: TRIAGE + IOC SCANNER + FORENSIC GUARD (3 Cols) -->
+    <aside class="lg:col-span-3 space-y-5">
+      
+      <!-- 1. Incident Classification -->
+      <div class="panel-card space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <h2 class="section-title">1. Incident Triage</h2>
+          <span id="severityBadge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/40">CRITICAL</span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="text-slate-400 block mb-1 font-medium">Affected Organisation</label>
+            <input id="orgName" type="text" value="NovaPay Financial Services" onchange="App.updateTriage()" class="input-field" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1 font-medium">Incident Responder / Lead</label>
+            <input id="leadName" type="text" value="Rakshit Soni (IR Lead)" onchange="App.updateTriage()" class="input-field" />
+          </div>
+
+          <div>
+            <label class="text-slate-400 block mb-1 font-medium">Primary Attack Vector</label>
+            <select id="breachType" onchange="App.updateTriage()" class="input-field">
+              <option value="pii_leak">Database / Customer PII Exfiltration</option>
+              <option value="ransomware">Ransomware / Server Encryption</option>
+              <option value="cloud_key">Compromised Cloud IAM / API Keys</option>
+              <option value="phishing">Business Email / Phishing Takeover</option>
+            </select>
+          </div>
+
+          <div class="pt-1 space-y-2 border-t border-slate-800/70">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">Customer PII / KYC Exposed</span>
+              <input id="piiExposed" type="checkbox" checked onchange="App.updateTriage()" class="w-4 h-4 accent-red-500 rounded" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-slate-300">Core Production Offline</span>
+              <input id="prodDown" type="checkbox" onchange="App.updateTriage()" class="w-4 h-4 accent-red-500 rounded" />
+            </label>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-amber-950/20 border border-amber-500/25 text-[11px] text-amber-200/90 leading-relaxed">
+          <strong class="text-amber-400 block mb-0.5">Compliance Mandate:</strong>
+          <span id="complianceNote">CERT-In guidelines require rapid incident reporting and 180-day log retention.</span>
+        </div>
+      </div>
+
+      <!-- 2. IOC Threat Analyzer -->
+      <div class="panel-card space-y-3">
+        <div class="border-b border-slate-800/80 pb-2.5">
+          <h2 class="section-title">2. IOC Artifact Triage</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Inspect suspicious IPs, domains, or SHA-256 hashes</p>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="iocInput" type="text" placeholder="185.220.101.44 or drop-payload.xyz" class="input-field flex-1" />
+          <button onclick="App.scanIOC()" class="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white transition">Scan</button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 text-[10px]">
+          <button onclick="App.quickFillIOC('185.220.101.44')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">Sample IP</button>
+          <button onclick="App.quickFillIOC('auth-verify-secure.xyz')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">Sample Domain</button>
+          <button onclick="App.quickFillIOC('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">SHA-256</button>
+        </div>
+
+        <div id="iocResult" class="hidden text-xs p-3 rounded-lg border"></div>
+      </div>
+
+      <!-- 3. Forensic Guard Simulation -->
+      <div class="panel-card border-amber-500/30 bg-gradient-to-b from-amber-950/15 to-[#0b111e] space-y-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+          <span>🛡️</span> Forensic Chain-of-Custody Guard
+        </h2>
+        <p class="text-[11px] text-slate-300 leading-relaxed">
+          Prematurely rebooting or wiping compromised servers destroys volatile RAM artifacts and decryption keys.
+        </p>
+        <button onclick="App.triggerForensicMistake()" class="w-full py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-[11px] font-semibold text-amber-300 transition">
+          Simulate Mistake: "Reboot Infected Server"
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE: DYNAMIC PLAYBOOK & PROGRESS (5 Cols) -->
+    <section class="lg:col-span-5 space-y-4">
+      <div class="panel-card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="section-title">3. Dynamic Response Playbook</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Step-by-step containment, forensics & escalation workflow</p>
+        </div>
+        <div class="flex gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+          <button onclick="App.setFilter('ALL')" id="filter-ALL" class="filter-btn active-filter">All</button>
+          <button onclick="App.setFilter('Contain')" id="filter-Contain" class="filter-btn">Contain</button>
+          <button onclick="App.setFilter('Forensics')" id="filter-Forensics" class="filter-btn">Forensics</button>
+          <button onclick="App.setFilter('Escalate')" id="filter-Escalate" class="filter-btn">Escalate</button>
+        </div>
+      </div>
+
+      <!-- Visual Phase Progress Bar -->
+      <div class="panel-card py-3">
+        <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+          <span>Overall Containment Readiness</span>
+          <span id="progressText" class="font-mono text-emerald-400 font-semibold">0 of 0 controls verified</span>
+        </div>
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="playbookList" class="space-y-3 max-h-[66vh] overflow-y-auto pr-1"></div>
+    </section>
+
+    <!-- RIGHT WORKSPACE: AUDIT TIMELINE & ESCALATION GENERATOR (4 Cols) -->
+    <aside class="lg:col-span-4 space-y-5">
+      
+      <!-- 4. Evidence & Audit Log -->
+      <div class="panel-card space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <h2 class="section-title">4. Immutable Audit Timeline</h2>
+          <span id="logCounter" class="text-[11px] font-mono text-cyan-400">0 events</span>
+        </div>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 space-y-2">
+          <div class="flex gap-2">
+            <select id="logCategory" class="input-field w-36 text-[11px]">
+              <option value="EVIDENCE">Log / Hash Proof</option>
+              <option value="CONTAINMENT">Network Action</option>
+              <option value="ESCALATION">Legal / Stakeholder</option>
+            </select>
+            <input id="logNote" type="text" placeholder="Log firewall rule, hash, or action..." class="input-field flex-1" />
+            <button onclick="App.addCustomLog()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition">Add</button>
+          </div>
+        </div>
+
+        <div id="auditTimeline" class="space-y-2 max-h-[31vh] overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+      <!-- 5. Auto-Generated Escalation Communications -->
+      <div class="panel-card space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+          <h2 class="section-title">5. Escalation & Notice Generator</h2>
+          <button onclick="App.copyEscalationDraft()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-400 font-medium transition">Copy Text</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+          <button onclick="App.setDraftTab('cert')" id="draftTab-cert" class="draft-tab active-draft">CERT-In Notice</button>
+          <button onclick="App.setDraftTab('board')" id="draftTab-board" class="draft-tab">Executive Brief</button>
+          <button onclick="App.setDraftTab('customer')" id="draftTab-customer" class="draft-tab">User Advisory</button>
+        </div>
+
+        <textarea id="escalationBox" rows="8" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] font-mono text-slate-300 leading-relaxed focus:outline-none"></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <!-- EXECUTIVE AUDIT REPORT MODAL (PRINTABLE PDF / SCREENSHOT READY) -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 max-w-3xl w-full rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="no-print bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Official Post-Incident Audit & Compliance Report</h3>
+          <p class="text-xs text-slate-400">Ready for Legal Counsel, CERT-In Escalation, or PDF Print</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white">Print / Save PDF</button>
+          <button onclick="App.closeReportModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Close</button>
+        </div>
+      </div>
+      <div id="printableReportContent" class="p-6 lg:p-8 overflow-y-auto space-y-5 text-xs leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- MODULAR SCRIPTS -->
+  <script src="js/playbooks.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
